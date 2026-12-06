@@ -6,6 +6,8 @@ Parmana checks each action against the approval behind it. Once an action is app
 
 Part of [Parmana](https://github.com/pavancharak/parmana-core).
 
+Together, Parmana core and this service give two things: pre-execution control, because an action runs only if it was approved first, and post-execution evidence, because core keeps the signed record of what was approved and what ran.
+
 ## Why this repository exists
 
 Parmana core decides and keeps the record. It should not hold business systems' passwords or their code. So the connector code lives here, separately, which means:
