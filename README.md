@@ -30,7 +30,7 @@ A go-ahead that fails a check is refused with the reasons, and nothing runs. Eac
 
 | Connector | What it does | Status |
 | --- | --- | --- |
-| Razorpay | Refunds (`payments:refund`) | Test mode only |
+| Razorpay | Refunds (`razorpay:refund`) | Test mode only |
 | Paytm | Refunds (`paytm:refund`) | Staging only |
 | Slack | Post messages (`slack:post-message`) | Not yet run against a live workspace |
 | GitHub | Read pull requests, merge, comment (`github:pr-fetch`, `github:pr-merge`, `github:comment`) | Live tests passed on 24 November 2026 against a test repository (see the [live-run record](src/connectors/github/LIVE-RUN-2026-11-24.md)). The public endpoint serves merge only |

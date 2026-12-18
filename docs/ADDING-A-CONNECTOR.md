@@ -10,8 +10,8 @@ There are two kinds of component. Pick one before you start.
 
 | Kind | What it does | Where it lives | Example |
 | --- | --- | --- | --- |
-| **Action connector** | Performs an approved action in an institutional system (refund, create invoice, post a message). Runs only on a signed release from parmana-core. | `src/connectors/<vendor>/`, registered in `src/service/registry.ts` | `payments:refund`, `zoho:invoice-create` |
-| **Signal source** | Answers a read-only question that a policy needs (for example, is this payment refundable?). Answers signed queries from parmana-core. | `src/signal/`, plus the policy that uses it in parmana-core | `payment.refundable` |
+| **Action connector** | Performs an approved action in an institutional system (refund, create invoice, post a message). Runs only on a signed release from parmana-core. | `src/connectors/<vendor>/`, registered in `src/service/registry.ts` | `razorpay:refund`, `zoho:invoice-create` |
+| **Signal source** | Answers a read-only question that a policy needs (for example, is this payment refundable?). Answers signed queries from parmana-core. | `src/signal/`, plus the policy that uses it in parmana-core | `subject.eligible` |
 
 Most new vendors need an action connector. A signal source is needed only when a policy must check a fact in that vendor's system.
 
@@ -25,7 +25,7 @@ Use these names exactly. The service and parmana-core match on them.
 | --- | --- | --- |
 | Vendor name (folder and `PARMANA_CONNECTOR` value) | lower-case, one word | `zoho` |
 | Capability | `<vendor>:<action>`, lower-case, action in kebab-case | `zoho:invoice-create` |
-| Claim (signal source) | `<domain>.<fact>` | `payment.refundable` |
+| Claim (signal source) | `<domain>.<fact>` | `subject.eligible` |
 | Environment variable | upper-case, vendor prefix | `ZOHO_ACCESS_TOKEN` |
 | Connector id in a release | `ext-` followed by the capability. parmana-core signs this. | `ext-zoho:invoice-create` |
 

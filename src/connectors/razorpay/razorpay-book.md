@@ -1,5 +1,7 @@
 # Razorpay in Parmana
 
+> **Naming update, 2026-12-18.** The capability `payments:refund` is now `razorpay:refund`, the claim `payment.refundable` is now `subject.eligible`, and the default signal source `razorpay-payments` is now `eligibility-source`. The sections below keep the names as they were on 2026-11-08, when they were written.
+
 A working book about how Razorpay is connected to Parmana: what was built, what was removed, what is in review, and how to run, check, and troubleshoot each part.
 
 **Status as of 2026-11-08.** Read this first.

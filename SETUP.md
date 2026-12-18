@@ -41,7 +41,7 @@ The functions are `api/execute.ts` (served at `/api/execute`) and `api/health.ts
 | `PARMANA_SIGNAL_PARMANA_KEY_ID` | Optional | `default` (the default when unset) | The key id of Parmana's signing key, if it is not `default` |
 | `PARMANA_SIGNAL_SIGNING_KEY_PEM` | Secret | `-----BEGIN PRIVATE KEY-----` PEM (placeholder). Needed by `/api/refund-payment` | This service's Ed25519 private key, which signs each answer. Generate it locally and never commit it |
 | `PARMANA_SIGNAL_SIGNING_KEY_ID` | Optional | `signal-1` (the default when unset) | The key id of this service's signing key, if it is not `signal-1` |
-| `PARMANA_SIGNAL_SOURCE_NAME` | Optional | `razorpay-payments` (the default when unset) | The source name the service answers as. Must match what parmana-core expects for this signal source |
+| `PARMANA_SIGNAL_SOURCE_NAME` | Optional | `eligibility-source` (the default when unset) | The source name the service answers as. Must match what parmana-core expects for this signal source |
 | `RAZORPAY_CORE_READ_KEY` | Secret | `rzp_test_<KEY_ID>:<KEY_SECRET>` (placeholder). Needed by `/api/refund-payment` | Razorpay Dashboard, test mode, a key with read access to payments. A live key (`rzp_live_`) is refused unless `PARMANA_ALLOW_LIVE_KEYS=true` |
 | `RAZORPAY_KEY_PAIR` | Secret | `rzp_test_<KEY_ID>:<KEY_SECRET>` (placeholder) | Razorpay Dashboard, test mode, API Keys. Use a test key only until live use is approved |
 
