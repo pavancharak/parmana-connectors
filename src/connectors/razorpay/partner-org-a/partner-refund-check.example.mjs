@@ -44,7 +44,7 @@ export async function askParmana({ capability, target, amount }) {
         authorization: `Bearer ${PARTNER_TOKEN}`,
       },
       body: JSON.stringify({
-        capability, // for example "payments:refund"
+        capability, // for example "razorpay:refund"
         audience: AUDIENCE,
         target, // the Razorpay payment id, for example pay_XXXX
         parameters: { amount }, // amount in paise (100 = Rs 1); the grant limit path "parameters.amount" must match
@@ -109,7 +109,7 @@ export function checkDecision(decision, now = new Date()) {
 // because the partner must not hold a Razorpay key of their own.
 export async function refundIfApproved({ paymentId, amount }) {
   const answer = await askParmana({
-    capability: "payments:refund",
+    capability: "razorpay:refund",
     target: paymentId,
     amount,
   });

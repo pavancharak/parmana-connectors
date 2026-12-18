@@ -5,9 +5,9 @@ import { conditionEvaluatorsFor } from "../../src/service/condition-evaluator-re
 const OPTIONS = { credential: "rzp_test_abc123:secretvalue", allowLiveKeys: false };
 
 describe("conditionEvaluatorsFor", () => {
-  it("gives the Razorpay service its payment.refundable evaluator", () => {
+  it("gives the Razorpay service its subject.eligible evaluator", () => {
     const evaluators = conditionEvaluatorsFor("razorpay", OPTIONS);
-    expect(evaluators.map((evaluator) => evaluator.signalKey)).toEqual(["payment.refundable"]);
+    expect(evaluators.map((evaluator) => evaluator.signalKey)).toEqual(["subject.eligible"]);
     expect(evaluators[0]?.atomicity).toBe("check-then-act");
   });
 

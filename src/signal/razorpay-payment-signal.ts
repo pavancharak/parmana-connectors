@@ -1,7 +1,7 @@
 import type { SignalAnswerMessage, SignalQueryMessage } from "./protocol.js";
 
 /**
- * Answers "payment.refundable" for a Razorpay payment, from Razorpay's own record. Holds only when the
+ * Answers "subject.eligible" for a Razorpay payment, from Razorpay's own record. Holds only when the
  * payment is captured, not fully refunded, and has at least the requested amount left. The answer is
  * observed and valid for 60 seconds, the release lifetime.
  *
@@ -9,7 +9,7 @@ import type { SignalAnswerMessage, SignalQueryMessage } from "./protocol.js";
  * unavailable. The credential never appears in an error or an answer.
  */
 
-export const PAYMENT_REFUNDABLE_CLAIM = "payment.refundable";
+export const SUBJECT_ELIGIBLE_CLAIM = "subject.eligible";
 const API = "https://api.razorpay.com/v1";
 const PAYMENT_ID = /^pay_[A-Za-z0-9]{6,40}$/;
 const VALID_FOR_MS = 60_000;
@@ -42,8 +42,8 @@ export async function answerPaymentRefundable(
   // A claim this source does not establish is a configuration error in the policy, not a missing
   // payment. It throws, so the caller answers unavailable and the error is visible to an operator.
   if (
-    query.claim !== PAYMENT_REFUNDABLE_CLAIM ||
-    query.signalKey !== PAYMENT_REFUNDABLE_CLAIM
+    query.claim !== SUBJECT_ELIGIBLE_CLAIM ||
+    query.signalKey !== SUBJECT_ELIGIBLE_CLAIM
   ) {
     throw new SignalUnavailableError(
       `this source does not establish "${query.claim}"`,

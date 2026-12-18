@@ -15,7 +15,7 @@ import type { ExternalRelease } from "../release.js";
  * so a change between this read and the refund is not caught. That window is stated in the answer.
  */
 
-export const RAZORPAY_REFUNDABLE_SIGNAL_KEY = "payment.refundable";
+export const RAZORPAY_REFUNDABLE_SIGNAL_KEY = "subject.eligible";
 
 const API = "https://api.razorpay.com/v1";
 const PAYMENT_ID = /^pay_[A-Za-z0-9]{6,40}$/;

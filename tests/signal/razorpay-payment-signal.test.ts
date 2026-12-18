@@ -21,10 +21,10 @@ function query(over: Partial<SignalQueryMessage> = {}): SignalQueryMessage {
     version: 1,
     source: "razorpay",
     audience: "https://signal.example.test/signal",
-    signalKey: "payment.refundable",
-    claim: "payment.refundable",
+    signalKey: "subject.eligible",
+    claim: "subject.eligible",
     subject: "pay_ABC123456",
-    action: "payments:refund",
+    action: "razorpay:refund",
     businessTransactionId: "btx-1",
     nonce: "nonce-1",
     issuedAt: NOW.toISOString(),
@@ -52,7 +52,7 @@ const captured = {
   refund_status: null,
 };
 
-describe("payment.refundable from Razorpay's own record", () => {
+describe("subject.eligible from Razorpay's own record", () => {
   it("holds for a captured payment with the amount still refundable, valid for 60 seconds", async () => {
     const { fetch } = payment(captured);
     const answer = await answerPaymentRefundable(query(), {

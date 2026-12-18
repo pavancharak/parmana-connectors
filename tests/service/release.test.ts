@@ -7,7 +7,7 @@ import { checkExternalRelease } from "../../src/service/release.js";
 
 import { AUDIENCE, CAPABILITY, keys, release, signed } from "./helpers.js";
 
-function check(body: ReturnType<typeof signed>, now = new Date(), coveredSignalKeys: string[] = ["payment.refundable"]) {
+function check(body: ReturnType<typeof signed>, now = new Date(), coveredSignalKeys: string[] = ["subject.eligible"]) {
   return checkExternalRelease(body, {
     publicKey: keys.publicKey,
     audience: AUDIENCE,
@@ -27,7 +27,7 @@ describe("checkExternalRelease", () => {
     const result = await check(
       signed(
         release({
-          conditions: [{ signalKey: "payment.refundable", source: "razorpay", claim: "refundable", subject: "pay_TestPayment01", value: true, validUntil: new Date(Date.now() + 30_000).toISOString() }],
+          conditions: [{ signalKey: "subject.eligible", source: "razorpay", claim: "refundable", subject: "pay_TestPayment01", value: true, validUntil: new Date(Date.now() + 30_000).toISOString() }],
         } as Partial<ReturnType<typeof release>>),
       ),
       new Date(),
@@ -41,7 +41,7 @@ describe("checkExternalRelease", () => {
     const result = await check(signed(release({ conditions: [] } as Partial<ReturnType<typeof release>>)));
     expect(result.valid).toBe(false);
     expect(result.valid === false && result.errors).toEqual([
-      'a payments:refund release must carry the business condition "payment.refundable"; this service refuses it without one',
+      'a razorpay:refund release must carry the business condition "subject.eligible"; this service refuses it without one',
     ]);
   });
 
@@ -50,7 +50,7 @@ describe("checkExternalRelease", () => {
     delete (withoutCheck as { conditions?: unknown }).conditions;
     const result = await check(signed(withoutCheck));
     expect(result.valid).toBe(false);
-    expect(result.valid === false && result.errors.join(" ")).toContain('must carry the business condition "payment.refundable"');
+    expect(result.valid === false && result.errors.join(" ")).toContain('must carry the business condition "subject.eligible"');
   });
 
   it("accepts a refund that carries its payment check and this service evaluates it", async () => {
@@ -67,13 +67,13 @@ describe("checkExternalRelease", () => {
   it("refuses a release signed for another connector, even when its capability is served here", async () => {
     const result = await check(signed(release({ connectorId: "ext-paytm:refund" })));
     expect(result.valid).toBe(false);
-    expect(result.valid === false && result.errors).toEqual(['release.connectorId "ext-paytm:refund" is not "ext-payments:refund"']);
+    expect(result.valid === false && result.errors).toEqual(['release.connectorId "ext-paytm:refund" is not "ext-razorpay:refund"']);
   });
 
   it("refuses the bare vendor name, which is not the identity parmana-core signs", async () => {
     const result = await check(signed(release({ connectorId: "razorpay" })));
     expect(result.valid).toBe(false);
-    expect(result.valid === false && result.errors).toEqual(['release.connectorId "razorpay" is not "ext-payments:refund"']);
+    expect(result.valid === false && result.errors).toEqual(['release.connectorId "razorpay" is not "ext-razorpay:refund"']);
   });
 
   it("refuses a release whose content changed after signing", async () => {

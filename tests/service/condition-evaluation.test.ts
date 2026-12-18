@@ -11,7 +11,7 @@ import { AUDIENCE, CAPABILITY, keys, release, signed } from "./helpers.js";
 
 const PAYMENT = "pay_TestPayment01";
 const REFUNDABLE = {
-  signalKey: "payment.refundable",
+  signalKey: "subject.eligible",
   source: "razorpay",
   claim: "refundable",
   subject: PAYMENT,
@@ -59,7 +59,7 @@ async function start(evaluator: ConditionEvaluator | undefined) {
 }
 
 const holds: ConditionEvaluator = {
-  signalKey: "payment.refundable",
+  signalKey: "subject.eligible",
   atomicity: "check-then-act",
   async evaluate() {
     return { holds: true };
@@ -67,7 +67,7 @@ const holds: ConditionEvaluator = {
 };
 
 const notHolding: ConditionEvaluator = {
-  signalKey: "payment.refundable",
+  signalKey: "subject.eligible",
   atomicity: "check-then-act",
   async evaluate() {
     return {
@@ -79,7 +79,7 @@ const notHolding: ConditionEvaluator = {
 };
 
 const holdsWithEvidence: ConditionEvaluator = {
-  signalKey: "payment.refundable",
+  signalKey: "subject.eligible",
   atomicity: "check-then-act",
   async evaluate() {
     return { holds: true, evidence: { source: "razorpay", status: "captured", amount: 1000, amountRefunded: 0 } };
@@ -87,7 +87,7 @@ const holdsWithEvidence: ConditionEvaluator = {
 };
 
 const throws: ConditionEvaluator = {
-  signalKey: "payment.refundable",
+  signalKey: "subject.eligible",
   atomicity: "check-then-act",
   async evaluate() {
     throw new ConnectorError("upstream_error", "Razorpay did not answer");
@@ -102,7 +102,7 @@ describe("a release whose condition has an evaluator", () => {
     running = await start(holds);
     const result = await running.post(withConditions([REFUNDABLE], "btx-holds-1"));
     expect(result.status).toBe(200);
-    expect(result.json).toMatchObject({ success: true, conditionsChecked: [{ signalKey: "payment.refundable", atomicity: "check-then-act" }] });
+    expect(result.json).toMatchObject({ success: true, conditionsChecked: [{ signalKey: "subject.eligible", atomicity: "check-then-act" }] });
     expect(running.calls).toHaveLength(1);
   });
 
@@ -119,7 +119,7 @@ describe("a release whose condition has an evaluator", () => {
     const result = await running.post(withConditions([REFUNDABLE], "btx-holds-evidence-1"));
     expect(result.json.conditionsChecked).toEqual([
       {
-        signalKey: "payment.refundable",
+        signalKey: "subject.eligible",
         atomicity: "check-then-act",
         outcome: "holds",
         evidence: { source: "razorpay", status: "captured", amount: 1000, amountRefunded: 0 },
@@ -132,7 +132,7 @@ describe("a release whose condition has an evaluator", () => {
     const result = await running.post(withConditions([REFUNDABLE], "btx-not-holding-evidence-1"));
     expect(result.json.conditionsChecked).toEqual([
       {
-        signalKey: "payment.refundable",
+        signalKey: "subject.eligible",
         atomicity: "check-then-act",
         outcome: "not-holding",
         evidence: { source: "razorpay", status: "refunded", amount: 1000, amountRefunded: 1000 },
@@ -155,7 +155,7 @@ describe("a release whose condition has an evaluator", () => {
     expect(result.json).toMatchObject({ success: false });
     expect(result.json.conditionsNotMet).toBeUndefined();
     expect(result.json.conditionsChecked).toEqual([
-      { signalKey: "payment.refundable", atomicity: "check-then-act", outcome: "unverified" },
+      { signalKey: "subject.eligible", atomicity: "check-then-act", outcome: "unverified" },
     ]);
     expect(running.calls).toHaveLength(0);
   });

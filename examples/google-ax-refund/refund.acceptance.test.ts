@@ -80,7 +80,7 @@ async function startHarness(): Promise<Harness> {
     // The refund's payment check. This test covers the connector's boundary, so the check holds here.
     conditionEvaluators: [
       {
-        signalKey: "payment.refundable",
+        signalKey: "subject.eligible",
         atomicity: "check-then-act",
         evaluate: async () => ({ holds: true }),
       },

@@ -171,7 +171,7 @@ describe("answers that are not values", () => {
   });
 
   it("throws unavailable for a claim this source does not establish", async () => {
-    await expect(answer("payment.refundable")).rejects.toBeInstanceOf(SignalUnavailableError);
+    await expect(answer("subject.eligible")).rejects.toBeInstanceOf(SignalUnavailableError);
   });
 
   it("throws unavailable for a check without an expected head commit", async () => {

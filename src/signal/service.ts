@@ -22,7 +22,7 @@ import {
  */
 
 export const SIGNAL_REQUEST_MAX_BYTES = 16 * 1024;
-export const SIGNAL_SOURCE_NAME = "razorpay-payments";
+export const SIGNAL_SOURCE_NAME = "eligibility-source";
 
 export interface SignalServiceOptions {
   /** The exact URL parmana-core queries. Queries for any other audience are refused. */

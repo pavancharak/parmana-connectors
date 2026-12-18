@@ -37,12 +37,12 @@ function query(
 ): SignalQueryMessage {
   return {
     version: 1,
-    source: "razorpay-payments",
+    source: "eligibility-source",
     audience: AUDIENCE,
-    signalKey: "payment.refundable",
-    claim: "payment.refundable",
+    signalKey: "subject.eligible",
+    claim: "subject.eligible",
     subject: PAYMENT,
-    action: "payments:refund",
+    action: "razorpay:refund",
     businessTransactionId: "bt-7",
     nonce: "nonce-1",
     issuedAt: NOW.toISOString(),
@@ -134,10 +134,10 @@ describe("Razorpay signal service", () => {
     const envelope = (await response.json()) as SignedSignalAnswer;
     expect(envelope.answer).toEqual({
       version: 1,
-      source: "razorpay-payments",
+      source: "eligibility-source",
       nonce: "nonce-1",
-      signalKey: "payment.refundable",
-      claim: "payment.refundable",
+      signalKey: "subject.eligible",
+      claim: "subject.eligible",
       subject: PAYMENT,
       status: "observed",
       value: true,

@@ -51,7 +51,7 @@ beforeAll(async () => {
     // The refund's payment check. These tests cover execution, so the check holds here; the condition
     // tests cover the check itself.
     conditionEvaluators: [
-      { signalKey: "payment.refundable", atomicity: "check-then-act", evaluate: async () => ({ holds: true }) },
+      { signalKey: "subject.eligible", atomicity: "check-then-act", evaluate: async () => ({ holds: true }) },
     ],
   });
   server = await service.listen(0, "127.0.0.1");

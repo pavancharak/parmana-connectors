@@ -5,7 +5,7 @@ import { CanonicalSerializer } from "@parmana/crypto";
 import type { ExternalRelease, SignedExternalRelease } from "../../src/service/release.js";
 
 export const AUDIENCE = "https://connector.example.com/execute";
-export const CAPABILITY = "payments:refund";
+export const CAPABILITY = "razorpay:refund";
 export const TRANSACTION = "txn-service-1";
 
 export const keys = generateKeyPairSync("ed25519");
@@ -14,7 +14,7 @@ export function release(overrides: Partial<ExternalRelease> = {}): ExternalRelea
   const issuedAtMs = Date.now();
   return {
     version: 1,
-    connectorId: "ext-payments:refund",
+    connectorId: "ext-razorpay:refund",
     audience: AUDIENCE,
     businessTransactionId: TRANSACTION,
     authorizationId: "auth-1",
@@ -31,10 +31,10 @@ export function release(overrides: Partial<ExternalRelease> = {}): ExternalRelea
   };
 }
 
-/** The payment.refundable condition parmana-core signs into a Razorpay refund. */
+/** The subject.eligible condition parmana-core signs into a Razorpay refund. */
 export function refundableCondition(issuedAtMs = Date.now()) {
   return {
-    signalKey: "payment.refundable",
+    signalKey: "subject.eligible",
     source: "razorpay",
     claim: "refundable",
     subject: "pay_TestPayment01",

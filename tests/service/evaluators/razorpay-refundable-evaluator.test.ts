@@ -10,11 +10,11 @@ function release(amount: number): ExternalRelease {
   const now = Date.now();
   return {
     version: 1,
-    connectorId: "ext-payments:refund",
+    connectorId: "ext-razorpay:refund",
     audience: "https://connector.example.com/execute",
     businessTransactionId: "btx-1",
     authorizationId: "auth-1",
-    capability: "payments:refund",
+    capability: "razorpay:refund",
     target: PAYMENT,
     parameters: { amount },
     policy: { name: "customer-refund", version: "1.2.0" },
@@ -25,7 +25,7 @@ function release(amount: number): ExternalRelease {
 }
 
 const CONDITION = {
-  signalKey: "payment.refundable",
+  signalKey: "subject.eligible",
   source: "razorpay",
   claim: "refundable",
   subject: PAYMENT,
@@ -46,7 +46,7 @@ function fakePayment(body: unknown, status = 200) {
 describe("createRazorpayRefundableEvaluator", () => {
   it("declares its signal and that its check is check-then-act", () => {
     const evaluator = createRazorpayRefundableEvaluator({ credential: KEY, fetch: fakePayment({}).fetch });
-    expect(evaluator.signalKey).toBe("payment.refundable");
+    expect(evaluator.signalKey).toBe("subject.eligible");
     expect(evaluator.atomicity).toBe("check-then-act");
   });
 
