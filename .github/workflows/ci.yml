@@ -52,3 +52,34 @@ jobs:
 
       - name: Test
         run: npm test
+
+  parmana-core-contract:
+    # Fails when the pinned @parmana/* packages drift from parmana-core, or when the pinned
+    # SDK no longer verifies releases that parmana-core signs. Core's output is generated
+    # fresh in every run.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: pavancharak/parmana-core
+          path: core
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Pinned versions match parmana-core
+        run: node scripts/check-parmana-pins.mjs core
+      - name: Install connectors dependencies
+        run: npm ci
+      - name: Build parmana-core
+        working-directory: core
+        run: |
+          npm ci
+          npm run build:packages
+      - name: Pinned SDK verifies releases parmana-core signs
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/core-release"
+          mkdir -p "$dir"
+          (cd core && npx tsx scripts/generate-external-release-fixture.ts "$dir")
+          node scripts/check-core-release.mjs "$dir"
