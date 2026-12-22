@@ -20,8 +20,8 @@
   },
   "license": "Apache-2.0",
   "dependencies": {
-    "@parmana/crypto": "5.0.0",
-    "@parmana/sdk": "5.0.0",
+    "@parmana/crypto": "6.0.4",
+    "@parmana/sdk": "6.0.4",
     "@types/node": "^26.6.12",
     "ajv": "^8.20.0",
     "dotenv": "^18.0.10",
