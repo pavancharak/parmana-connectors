@@ -100,12 +100,12 @@ Decision: option A. Concurrent duplicates remain possible. Revisit option B only
 
 Dated note. The sections above are not rewritten.
 
-- **Workspace:** "Release Test" (team `T0CV98V5LFR`), channel `#all-release-test` (`C0CV98V9K39`). The bot was invited.
-- **Token:** the Release Test app's bot token, stored as the `slack.com` network secret. The INSPO Experts token is no longer used.
+- **Workspace:** a dedicated test workspace, with a disposable test channel. The bot was invited.
+- **Token:** the test app's bot token, stored as the `slack.com` network secret. The token from the earlier workspace is no longer used.
 - **Method:** the connector code could not run against the live API, because the stored secret is read by the proxy and can't be passed to the connector. The same two steps were run through the proxy instead: a history lookup, a post, then a history lookup.
 - **Results:**
   - First lookup: 0 messages in the channel. Nothing found, so a post was allowed.
   - Post: accepted, `ts` `1798285947.468249`. The text ended with `ref: btx-test-20261226115227`.
   - Second lookup: the reference line was found once, so a repeat call would return that message and post nothing.
 - **Not tested:** the connector code itself against live Slack, and the paths for a dropped connection and a lookup that fails.
-- **Cleanup:** the test message is still in `#all-release-test`.
+- **Cleanup:** the test message is still in the test channel.
