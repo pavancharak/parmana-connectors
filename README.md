@@ -32,7 +32,7 @@ A go-ahead that fails a check is refused with the reasons, and nothing runs. Eac
 | --- | --- | --- |
 | Razorpay | Refunds (`payments:refund`) | Test mode only |
 | Paytm | Refunds (`paytm:refund`) | Staging only |
-| Slack | Post messages (`slack:post-message`) | Live test passed on 26 December 2026 against a test workspace (Release Test), with the duplicate check. See [the Slack README](src/connectors/slack/README.md#live-test) |
+| Slack | Post messages (`slack:post-message`) | Live test passed on 26 December 2026 against a dedicated test workspace, with the duplicate check. See [the Slack README](src/connectors/slack/README.md#live-test) |
 | GitHub | Read pull requests, merge, comment (`github:pr-fetch`, `github:pr-merge`, `github:comment`) | Live tests passed on 24 November 2026 against a test repository (see the [live-run record](src/connectors/github/LIVE-RUN-2026-11-24.md)). The public endpoint serves merge only |
 | HubSpot | Read and update deals (`hubspot:deal-fetch`, `hubspot:deal-update`) | Not yet run against a live portal |
 | Zerodha | Place orders (`zerodha:place-order`) | Paper only. No live mode in this repository |

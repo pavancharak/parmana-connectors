@@ -8,7 +8,7 @@
 
 | Connector | Live use | Last real run | Stuck on |
 | --- | --- | --- | --- |
-| Slack | Test workspace only (Release Test) | Live test passed, 2026-12-26 | Not ready for business use. Needs a core registration: an endpoint decision and a named second approver. Race window accepted: two simultaneous calls can both post. |
+| Slack | Test workspace only | Live test passed, 2026-12-26 | Not ready for business use. Needs a core registration: an endpoint decision and a named second approver. Race window accepted: two simultaneous calls can both post. |
 | GitHub | Test repository only | Live tests passed, 2026-11-24 | Request shapes not checked against a production repository. Public endpoint serves merge only. Needs core setup. |
 | Razorpay | Test mode only | Four checks passed in test mode, 2026-11-24 | No live keys used. No end-to-end run through the deployed service. Needs core setup. |
 | Paytm | Staging only | None against a live account | Request and response shapes not checked against a live account. Production refused unless explicitly allowed. No core setup needed. |
