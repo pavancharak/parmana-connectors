@@ -124,4 +124,11 @@ Read `CONTRIBUTING.md` before you open a pull request. Report vulnerabilities pr
 
 ## Idempotency
 
-No provider idempotency key is documented for `chat.postMessage`, and the connector sends none. A retry after a lost response can post the message twice. The connector does not retry on its own, so a duplicate needs a caller retry. Source checked: `https://docs.slack.dev/reference/methods/chat.postMessage`. Open: deduplicate on the caller's request ID before posting.
+`chat.postMessage` has no idempotency key, and Slack sends no receipt, so the connector deduplicates itself. Source checked: `https://docs.slack.dev/reference/methods/chat.postMessage`.
+
+- **Reference line.** Each message ends with `ref: btx-<businessTransactionId>`. The caller must send a `businessTransactionId`; without one the connector refuses before any call.
+- **Lookup before posting.** The connector reads the channel's recent history (`conversations.history`, up to 10 pages of 200 messages) and looks for that reference line. If it finds one, it returns the earlier message with `alreadyPosted: true` and posts nothing. If the lookup fails or cannot finish, it posts nothing.
+- **Lookup after an unclear post.** If the post fails in transit, the connector looks once more. It returns success if the message is there, and reports an unknown outcome otherwise. It does not retry the post.
+- **Required scopes.** The bot token needs `chat:write`, `channels:history` (public channels) and `groups:history` (private channels). The bot must be a member of each channel, or the lookup fails and nothing is posted.
+- **Race window (accepted).** Two calls for the same release at the same moment can both post, because the lookup and the post are not atomic. The owner accepted this. See `docs/SLACK-DEDUPE-DESIGN.md`.
+- **Scope of the lookup.** The lookup reads only the most recent 2,000 messages in the channel. A channel busier than that since the release fails closed.

@@ -1,8 +1,8 @@
 # Design: Slack duplicate protection
 
-- **Status:** race window accepted (option A, owner, 2026-12-26). Scope approval still open. No code change until the bot-token scopes below are approved.
+- **Status:** implemented. Race window accepted (option A, owner, 2026-12-26). The owner added the scopes below to a new Slack app, "Release Notifier", and stored its token as a network secret for `slack.com`. The connector code and tests follow this design, with the one change noted under "Lookup before posting".
 - **Owner:** Pavan Charak
-- **Affects:** `src/connectors/slack/slack-connector.ts` and its README ("Idempotency" section, currently "Open").
+- **Affects:** `src/connectors/slack/slack-connector.ts` and its README ("Idempotency" section, updated to describe the lookup).
 - **Date:** 2026-12-26
 
 ## Problem
@@ -33,8 +33,8 @@ ref: btx-<id>
 Before `chat.postMessage`, call `conversations.history` for the target channel:
 
 - `channel` is the channel the release authorised (already enforced by the connector).
-- `oldest` is set to the time the release was created, minus a small margin, so the search covers only this release's window.
-- Page with `cursor`, up to a fixed limit (for example 10 pages of 200). Stop at the first match.
+- No `oldest` bound. The connector receives no release timestamp, so it reads the most recent messages instead. Implemented as 10 pages of 200, that is the last 2,000 messages. A channel busier than that fails closed. Adding a release timestamp would need a change to the request contract, so it is left for a later decision.
+- Page with `cursor`. Stop at the first match.
 
 Results:
 
@@ -83,7 +83,7 @@ Decision: option A. Concurrent duplicates remain possible. Revisit option B only
 - A lookup that fails, or runs past the page limit, posts nothing.
 - A timeout followed by a found marker returns success without a second post.
 - A timeout followed by no marker reports failure and does not retry.
-- The lookup never reads past the release window.
+- The lookup stops at the page limit and fails closed when the channel has more history than that.
 
 ## Out of scope
 

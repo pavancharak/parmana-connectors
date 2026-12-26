@@ -12,13 +12,18 @@ import { ConnectorError, type ConnectorExecutionContext, type ConnectorRequest, 
  * else. Only the `channel` and `text` parameters are sent. Any other parameter
  * is refused before a call.
  *
+ * Duplicate protection. Slack has no idempotency key and no receipt, so the
+ * connector adds the release's businessTransactionId to the message as a
+ * visible line, `ref: btx-<id>`, and looks for that line in the channel's
+ * recent history before posting. A message already there is returned with
+ * `alreadyPosted: true`, and nothing is posted. If the post fails in transit,
+ * the connector looks once more before it reports an unknown outcome. A lookup
+ * that cannot finish posts nothing. Two calls at the same moment can still both
+ * post. That is the accepted race window in docs/SLACK-DEDUPE-DESIGN.md.
+ *
  * Slack answers HTTP 200 even when it refuses a message. Failure is signalled
  * only by `ok: false` in the JSON body, so this connector checks `ok` and
  * fails closed when it is missing or false.
- *
- * Slack has no receipt for a message, so this connector cannot tell whether a
- * message was already posted. A repeated release posts again. This is the same
- * as the in-core Slack connector, and it is recorded in the README as open.
  *
  * The credential is a bot token. Errors and results carry only a fingerprint of it.
  */
@@ -27,10 +32,14 @@ export const SLACK_POST_MESSAGE_CAPABILITY = "slack:post-message";
 
 const API = "https://slack.com/api";
 const POST_MESSAGE_PATH = "/chat.postMessage";
+const HISTORY_PATH = "/conversations.history";
 const DEFAULT_BUDGET_MS = 10_000;
 const ALLOWED_PARAMETERS: ReadonlySet<string> = new Set(["channel", "text"]);
 /** Slack error codes are short lowercase words, such as "channel_not_found". Anything else is not shown. */
 const SLACK_ERROR_CODE = /^[a-z_]{1,64}$/;
+const BTX_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
+const HISTORY_PAGE_SIZE = 200;
+const HISTORY_MAX_PAGES = 10;
 
 export interface SlackConnectorOptions {
   /** Injectable for tests. Defaults to the global fetch. */
@@ -51,8 +60,61 @@ export function parseSlackBotToken(value: string): string {
   return token;
 }
 
+/** The visible line that identifies one release in a message. */
+export function slackReferenceLine(businessTransactionId: string): string {
+  return `ref: btx-${businessTransactionId}`;
+}
+
+function escapeForRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function refuse(message: string): never {
   throw new ConnectorError("invalid_input", message);
+}
+
+function slackErrorCode(answer: Record<string, unknown>): string {
+  return typeof answer["error"] === "string" && SLACK_ERROR_CODE.test(answer["error"]) ? answer["error"] : "unknown_error";
+}
+
+/**
+ * Searches the channel's recent history for a message that carries this release's reference line.
+ * Returns its timestamp, or undefined when none is found in the scanned pages. Throws when the look
+ * cannot finish. Before a post, the caller treats that as "nothing was posted".
+ */
+async function findMessageWithReference(
+  fetchPage: (cursor: string | undefined) => Promise<Response>,
+  reference: RegExp,
+): Promise<{ ts: string | null } | undefined> {
+  let cursor: string | undefined;
+  for (let page = 1; page <= HISTORY_MAX_PAGES; page++) {
+    const response = await fetchPage(cursor);
+    if (!response.ok) {
+      throw new ConnectorError("upstream_error", `Slack returned HTTP ${response.status} while checking the channel history. Nothing was posted.`);
+    }
+    const body = (await response.json().catch(() => undefined)) as unknown;
+    if (typeof body !== "object" || body === null || typeof (body as Record<string, unknown>)["ok"] !== "boolean") {
+      throw new ConnectorError("upstream_error", "Slack returned a channel history that could not be read. Nothing was posted.");
+    }
+    const answer = body as Record<string, unknown>;
+    if (answer["ok"] !== true) {
+      throw new ConnectorError("upstream_error", `Slack could not read the channel history (${slackErrorCode(answer)}). Nothing was posted.`);
+    }
+    const messages = answer["messages"];
+    if (!Array.isArray(messages)) {
+      throw new ConnectorError("upstream_error", "Slack returned a channel history without a message list. Nothing was posted.");
+    }
+    for (const message of messages as Array<Record<string, unknown>>) {
+      if (typeof message["text"] === "string" && reference.test(message["text"])) {
+        return { ts: typeof message["ts"] === "string" ? message["ts"] : null };
+      }
+    }
+    const meta = answer["response_metadata"] as Record<string, unknown> | undefined;
+    const next = typeof meta?.["next_cursor"] === "string" ? meta["next_cursor"] : "";
+    if (answer["has_more"] !== true || next === "") return undefined;
+    cursor = next;
+  }
+  throw new ConnectorError("upstream_error", "The channel has too many recent messages to check for a repeat of this release. Nothing was posted.");
 }
 
 export function createSlackConnector(options: SlackConnectorOptions = {}): GenericConnector {
@@ -87,23 +149,68 @@ export function createSlackConnector(options: SlackConnectorOptions = {}): Gener
         refuse("text must be a non-empty string.");
       }
 
+      const btx = request.businessTransactionId;
+      if (typeof btx !== "string" || !BTX_PATTERN.test(btx)) {
+        refuse("A message needs a businessTransactionId of letters, digits, dots, colons, underscores or hyphens.");
+      }
+      const reference = slackReferenceLine(btx);
+      // The reference must end at a boundary, so "btx-abc" does not match "btx-abcd".
+      const referencePattern = new RegExp(`${escapeForRegExp(reference)}(?![A-Za-z0-9._:-])`);
+      const messageText = `${text}\n\n${reference}`;
+
       const token = parseSlackBotToken(context.credential.value);
       const fingerprint = slackTokenFingerprint(token);
+      const authorization = `Bearer ${token}`;
 
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), context.timeoutMs > 0 ? context.timeoutMs : DEFAULT_BUDGET_MS);
 
+      const historyPage = (cursor: string | undefined): Promise<Response> => {
+        const query = new URLSearchParams({ channel, limit: String(HISTORY_PAGE_SIZE) });
+        if (cursor !== undefined) query.set("cursor", cursor);
+        return doFetch(`${API}${HISTORY_PATH}?${query.toString()}`, {
+          method: "GET",
+          headers: { authorization },
+          signal: controller.signal,
+        });
+      };
+
       try {
+        // Before posting, look for a message from this release. A repeat returns that message and posts nothing.
+        // If the look cannot finish, nothing is posted: a blind post could duplicate.
+        const earlier = await findMessageWithReference(historyPage, referencePattern);
+        if (earlier !== undefined) {
+          return {
+            success: true,
+            metadata: {
+              status: 200,
+              body: { channel, ts: earlier.ts, tokenFingerprint: fingerprint, alreadyPosted: true },
+            },
+          };
+        }
+
         let response: Response;
         try {
           response = await doFetch(`${API}${POST_MESSAGE_PATH}`, {
             method: "POST",
-            headers: { "content-type": "application/json; charset=utf-8", authorization: `Bearer ${token}` },
-            body: JSON.stringify({ channel, text }),
+            headers: { "content-type": "application/json; charset=utf-8", authorization },
+            body: JSON.stringify({ channel, text: messageText }),
             signal: controller.signal,
           });
         } catch {
-          // The message may have reached Slack before the failure, so the operator must check.
+          // The message may have reached Slack before the failure. Look once more before reporting it.
+          let found: { ts: string | null } | undefined;
+          try {
+            found = await findMessageWithReference(historyPage, referencePattern);
+          } catch {
+            throw new ConnectorError("upstream_error", "The message may have reached Slack, and the check for it failed. Check the channel before any other action.");
+          }
+          if (found !== undefined) {
+            return {
+              success: true,
+              metadata: { status: 200, body: { channel, ts: found.ts, tokenFingerprint: fingerprint, alreadyPosted: true } },
+            };
+          }
           throw new ConnectorError("upstream_error", "The message may have reached Slack, and no answer was read. Check the channel before any other action.");
         }
 
@@ -123,8 +230,7 @@ export function createSlackConnector(options: SlackConnectorOptions = {}): Gener
 
         const answer = body as Record<string, unknown>;
         if (answer["ok"] !== true) {
-          const code = typeof answer["error"] === "string" && SLACK_ERROR_CODE.test(answer["error"]) ? answer["error"] : "unknown_error";
-          throw new ConnectorError("upstream_error", `Slack refused the message (${code}).`);
+          throw new ConnectorError("upstream_error", `Slack refused the message (${slackErrorCode(answer)}).`);
         }
 
         return {
@@ -135,6 +241,7 @@ export function createSlackConnector(options: SlackConnectorOptions = {}): Gener
               channel: typeof answer["channel"] === "string" ? answer["channel"] : channel,
               ts: typeof answer["ts"] === "string" ? answer["ts"] : null,
               tokenFingerprint: fingerprint,
+              alreadyPosted: false,
             },
           },
         };
