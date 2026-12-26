@@ -11,6 +11,7 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:live:slack": "node --env-file-if-exists=.env.live node_modules/vitest/vitest.mjs run tests/connectors/slack/slack-live.test.ts",
     "test:live:github": "node --env-file-if-exists=.env.live node_modules/vitest/vitest.mjs run tests/connectors/github/github-live.test.ts",
     "start:github-endpoint": "node --env-file-if-exists=.env.live --import tsx src/external/github-release-server.ts",
     "start:github-signal": "node --env-file-if-exists=.env.live --import tsx src/signal/github-signal-main.ts",

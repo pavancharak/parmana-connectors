@@ -32,7 +32,7 @@ A go-ahead that fails a check is refused with the reasons, and nothing runs. Eac
 | --- | --- | --- |
 | Razorpay | Refunds (`payments:refund`) | Test mode only |
 | Paytm | Refunds (`paytm:refund`) | Staging only |
-| Slack | Post messages (`slack:post-message`) | Not yet run against a live workspace |
+| Slack | Post messages (`slack:post-message`) | Live test passed on 26 December 2026 against a test workspace (Release Test), with the duplicate check. See [the Slack README](src/connectors/slack/README.md#live-test) |
 | GitHub | Read pull requests, merge, comment (`github:pr-fetch`, `github:pr-merge`, `github:comment`) | Live tests passed on 24 November 2026 against a test repository (see the [live-run record](src/connectors/github/LIVE-RUN-2026-11-24.md)). The public endpoint serves merge only |
 | HubSpot | Read and update deals (`hubspot:deal-fetch`, `hubspot:deal-update`) | Not yet run against a live portal |
 | Zerodha | Place orders (`zerodha:place-order`) | Paper only. No live mode in this repository |
@@ -46,7 +46,8 @@ A go-ahead that fails a check is refused with the reasons, and nothing runs. Eac
 - **Live money:** off. Live keys are refused unless `PARMANA_ALLOW_LIVE_KEYS=true` is set.
 - **Moving connectors out of parmana-core:** five connectors have been removed from core. Razorpay, GitHub, HubSpot and Slack still need their setup in core. Paytm needs none.
 - **Open items before any connector goes live:**
-  - Slack and GitHub can repeat an action if they are called twice.
+  - Slack: two calls for the same release at the same moment can both post. A repeat call is detected. This race window was accepted by the owner.
+  - GitHub can repeat an action if it is called twice.
   - No connector has yet run against a live business system.
   - Zoho Books does not yet check the target of an invoice before creating it, and has no duplicate check beyond the go-ahead record and the reference number.
 
@@ -83,7 +84,7 @@ To run it locally, copy `.env.example` to `.env` and fill it in. `npm start` rea
 | `ZOHO_ACCESS_TOKEN` | Yes, for `zoho` | none | A Zoho access token. Sent only in its header, and never shown in an error. See [the Zoho README](src/connectors/zoho/README.md) |
 | `ZOHO_ORGANIZATION_ID` | Yes, for `zoho` | none | The Zoho Books organization id, digits only |
 | `RAZORPAY_KEY_PAIR` | Yes, for `razorpay` | none | The Razorpay credential, `<key id>:<key secret>`. The key id starts with `rzp_test_` or `rzp_live_` |
-| `SLACK_BOT_TOKEN` | Yes, for `slack` | none | The Slack bot token (`xoxb-...`). It needs the `chat:write` permission. Never shown in an error. See [the Slack README](src/connectors/slack/README.md) |
+| `SLACK_BOT_TOKEN` | Yes, for `slack` | none | The Slack bot token (`xoxb-...`). It needs the `chat:write`, `channels:history` and `groups:history` permissions. Never shown in an error. See [the Slack README](src/connectors/slack/README.md) |
 | `GITHUB_APP_CREDENTIAL` | Yes, for `github` | none | `<app id>:<installation id>:<base64 of the app's private key>`. A fresh token is made for each call and never stored. See [the GitHub README](src/connectors/github/README.md) |
 | `HUBSPOT_PRIVATE_APP_TOKEN` | Yes, for `hubspot` | none | A HubSpot private app token. Never shown in an error. See [the HubSpot README](src/connectors/hubspot/README.md) |
 | `PAYTM_MERCHANT_CREDENTIAL` | Yes, for `paytm` | none | `<merchant id>:<merchant key>`. The key must be exactly 16 bytes. Staging only. See [the Paytm README](src/connectors/paytm/README.md) |
@@ -172,7 +173,7 @@ Read [docs/ADDING-A-CONNECTOR.md](docs/ADDING-A-CONNECTOR.md). It covers the two
 
 ## Razorpay test-mode run
 
-This checks the connector against Razorpay's test system. Run it on your own machine, with a test key and a captured test payment.
+This checks the connector against Razorpay's test system. (For Slack, see the live test in [the Slack README](src/connectors/slack/README.md#live-test). It posts one message to a disposable test channel.) Run it on your own machine, with a test key and a captured test payment.
 
 Put the two values in `.env.live` in the repository root. All live-test settings for every connector go in this one file. It is git-ignored, so the key never reaches the repository:
 
