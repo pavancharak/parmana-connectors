@@ -23,6 +23,9 @@ function fakeGitHub(
       if (options.tokenStatus !== undefined && options.tokenStatus !== 201) return new Response("{}", { status: options.tokenStatus });
       return new Response(JSON.stringify({ token: INSTALL_TOKEN }), { status: 201 });
     }
+    if (url.pathname === "/repos/pavancharak/parmana-github-test/issues/7/comments" && init?.method === "GET") {
+      return new Response("[]", { status: 200 });
+    }
     if (url.pathname === "/repos/pavancharak/parmana-github-test/issues/7/comments" && init?.method === "POST") {
       posted.push({ path: url.pathname, body: JSON.parse(String(init.body)), authorization: headers["authorization"] });
       if (options.commentFails) throw new Error("connection reset");

@@ -154,7 +154,10 @@ Read `CONTRIBUTING.md` before you open a pull request. Report vulnerabilities pr
 
 ## Idempotency
 
-GitHub's REST API documents no idempotency key for creating comments, and the connector sends none. A retried comment POST can create a duplicate. A retried merge also gives no key, so the connector cannot tell a lost response from a refusal. Open: check for the caller's marker in existing comments before posting.
+GitHub's REST API documents no idempotency key for creating comments, so the connector does not rely on one.
+
+- **Comments.** Each comment carries a marker with the release's business transaction ID. Before posting, the connector lists the pull request's comments and looks for that marker. If it finds one, it returns that comment with `alreadyPosted: true` and posts nothing. If the list cannot be read, or has more than 1,000 comments without a match, it posts nothing and returns an error. A repeat of the same release therefore cannot create a second comment.
+- **Merges.** GitHub gives no key for a merge, and the connector cannot tell a lost response from a refusal. A lost response returns an error that says the merge may have reached GitHub. The operator must check the pull request before any other action. Nothing is retried.
 
 ## Live tests
 

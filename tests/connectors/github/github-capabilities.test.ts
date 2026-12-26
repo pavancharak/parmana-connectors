@@ -42,6 +42,7 @@ interface FakeOptions {
   readonly merge?: unknown;
   readonly commentStatus?: number;
   readonly comment?: unknown;
+  readonly existingComments?: unknown[];
 }
 
 /** A fake GitHub that records every request, so a test can show what was sent and what was not. */
@@ -65,6 +66,9 @@ function fakeGitHub(options: FakeOptions = {}) {
     if (url.pathname === `${PULL_PATH}/merge` && init?.method === "PUT") {
       const answer = options.merge ?? { merged: true, sha: HEAD_SHA, message: "Pull Request successfully merged" };
       return new Response(JSON.stringify(answer), { status: options.mergeStatus ?? 200 });
+    }
+    if (url.pathname === "/repos/acme/payments/issues/17/comments" && init?.method === "GET") {
+      return new Response(JSON.stringify(options.existingComments ?? []), { status: 200 });
     }
     if (url.pathname === "/repos/acme/payments/issues/17/comments" && init?.method === "POST") {
       const answer = options.comment ?? { id: 555, html_url: "https://github.com/acme/payments/pull/17#issuecomment-555" };
