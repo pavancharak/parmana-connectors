@@ -116,5 +116,6 @@ The connector's endpoint must verify parmana-core's signature and check the audi
 - [ ] Duplicate protection follows section 2a, and the README and any design note record it, including any accepted race window.
 - [ ] Scopes are least-privilege and listed in every place the token is described (section 4a).
 - [ ] The opt-in live test follows section 5, step 5, and is skipped under `npm test`.
+- [ ] `docs/CONNECTOR-STATUS.md` has this connector's row, and its date is updated if the status changed.
 - [ ] The core-side steps (section 6) are done, or the PR says which are still open.
 - [ ] A second reviewer who is not the author has read the PR. A new connector is a security change.

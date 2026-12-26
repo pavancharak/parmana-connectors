@@ -68,6 +68,14 @@ describe("connector standard: scopes are stated, or the gap is known (section 4a
   });
 });
 
+describe("connector standard: every connector has a row in the status document", () => {
+  const status = readFileSync(join(ROOT, "docs", "CONNECTOR-STATUS.md"), "utf8");
+  it.each(VENDORS)("%s", (vendor) => {
+    const row = new RegExp(`^\\|\\s*${vendor}\\b`, "im");
+    expect(status, `docs/CONNECTOR-STATUS.md needs a row for ${vendor}`).toMatch(row);
+  });
+});
+
 describe("connector standard: an opt-in live test is wired up (section 5, step 5)", () => {
   const withLive = VENDORS.filter(hasLiveTest);
 
