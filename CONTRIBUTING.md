@@ -50,7 +50,7 @@ Do not push an empty commit to re-run a check. Fix the cause, or re-run the fail
 
 Code owners are listed in `.github/CODEOWNERS`. Changes to the service (`src/service/`), to the connectors (`src/connectors/`), to `.github/`, and to `package.json` or `package-lock.json` need the owner's review. Describe each change in its pull request: what changed, why, the checks you ran, and anything you did not verify.
 
-This repository has no pull request template.
+A pull request template is in `.github/PULL_REQUEST_TEMPLATE.md`. Use its headings.
 
 ## Adding a connector
 

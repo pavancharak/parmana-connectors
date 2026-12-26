@@ -167,6 +167,16 @@ These rules keep each connector separate from the others and from the shared eng
 
 Read [docs/ADDING-A-CONNECTOR.md](docs/ADDING-A-CONNECTOR.md). It covers the two kinds of component (an action connector and a read-only signal source), naming, the list of connectors, settings, tests, the steps in Parmana core, deployment, and the checklist before merging.
 
+## Contributing a connector
+
+Anyone can propose a connector here. Three things are true at all times:
+
+1. **Merging code here does not let it act.** A connector runs only after Parmana core approves its capability. That approval is a separate change, made in Parmana core by one person who proposes it and a different person who approves it with a step-up signature. See [docs/ADDING-A-CONNECTOR.md, section 6](docs/ADDING-A-CONNECTOR.md#6-set-up-parmana-core-a-separate-change-in-parmana-core).
+2. **Each connector meets one standard.** It must say how a repeat is prevented, list its scopes, and, if it has a live test, keep that test opt-in. The standards are in [docs/ADDING-A-CONNECTOR.md](docs/ADDING-A-CONNECTOR.md), sections 2a, 4a and 5. The test suite checks the parts that can be checked mechanically.
+3. **Each connector has a status.** Its row in [docs/CONNECTOR-STATUS.md](docs/CONNECTOR-STATUS.md) says what it has run against, and what it is stuck on. A connector that has not run against its vendor's real system is listed as not run.
+
+A pull request for a new connector is reviewed as a security change. The code owners in `.github/CODEOWNERS` review it. Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes.
+
 ## Razorpay connector
 
 `src/connectors/razorpay/razorpay-connector.ts` provides refunds. Each refund carries the go-ahead's `businessTransactionId` as its receipt, so a repeat returns the existing refund instead of making another. Requests are refused before anything is sent to Razorpay, live keys are refused unless allowed, and the caller receives only the error code. To check for an earlier refund, the connector reads up to 1,000 past refunds, and it refuses rather than guess beyond that. If a failure happens after a refund may have been sent, the service says to check Razorpay before doing anything else. The full behaviour, limits, answers and error codes are in [its README](src/connectors/razorpay/README.md).
