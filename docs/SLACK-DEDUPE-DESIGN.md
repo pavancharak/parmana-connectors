@@ -1,0 +1,97 @@
+# Design: Slack duplicate protection
+
+- **Status:** proposed. No code change until the owner approves the scope and the race-window decision below.
+- **Owner:** Pavan Charak
+- **Affects:** `src/connectors/slack/slack-connector.ts` and its README ("Idempotency" section, currently "Open").
+- **Date:** 2026-12-26
+
+## Problem
+
+`chat.postMessage` has no idempotency key, and Slack sends no receipt for a message. The connector posts whenever it is called. If a request reaches Slack but the response is lost, a retry posts the message again. A repeated release also posts again. The README records this as open.
+
+The GitHub comment connector already solves the same problem by looking for a marker before posting (see `docs/` and the GitHub README). Slack needs its own version, because Slack has no comment marker and strips HTML comments from message text.
+
+## Decision
+
+Check for an earlier post before posting, using a marker in the message text. Look again after an unclear result, so a lost response does not cause a second post.
+
+### 1. Marker in the text
+
+Every message carries a visible suffix built from the release's `btx` identifier:
+
+```
+<message text>
+ref: btx-<id>
+```
+
+- The suffix is part of the text the caller sends. The connector adds it and must not change the caller's text otherwise.
+- The `ref:` form is visible to readers. It is not hidden. A hidden marker would need Slack's formatting, which Slack can strip.
+- The marker must be unique per release. The connector refuses a call with no `btx` identifier, with `invalid_input`.
+
+### 2. Lookup before posting
+
+Before `chat.postMessage`, call `conversations.history` for the target channel:
+
+- `channel` is the channel the release authorised (already enforced by the connector).
+- `oldest` is set to the time the release was created, minus a small margin, so the search covers only this release's window.
+- Page with `cursor`, up to a fixed limit (for example 10 pages of 200). Stop at the first match.
+
+Results:
+
+| Lookup result | Action |
+| --- | --- |
+| A message contains `ref: btx-<id>` | Return `alreadyPosted: true` with the Slack message `ts`. Post nothing. |
+| No match, and the lookup finished within the limit | Post with `chat.postMessage`. |
+| The lookup failed, or ran past the page limit | Post nothing. Return an error. Fail closed. |
+
+The connector never posts on an unknown state.
+
+### 3. Lookup after an unclear result
+
+If `chat.postMessage` times out or returns an unclear error, run the same lookup once before reporting failure:
+
+- Marker found: the message was posted. Return success with `alreadyPosted: true` and the `ts`.
+- Not found: report failure. The caller may retry, and the next call runs the lookup again.
+- Lookup failed: report that the outcome is unknown. Do not retry automatically.
+
+## Scope change (needs owner approval)
+
+The lookup needs channel-read access on the bot token:
+
+- `channels:history` for public channels.
+- `groups:history` for private channels.
+- `channels:read` or `groups:read` only if the connector must resolve a channel name to an ID. The connector takes an ID, so this is not required.
+
+Adding a scope is a change to the Slack app's permissions. The owner makes it in the Slack app settings. It also means the bot can read message history in the channel, which is wider access than the current post-only permission. Review that before approving.
+
+## Race window (needs owner decision)
+
+Two calls for the same release can run at the same time. Both may find no marker and both post. The lookup narrows the window but does not close it.
+
+Options:
+
+- **A. Accept the window.** Lookup before posting covers retries and lost responses. Concurrent duplicates remain possible. This is the smallest change.
+- **B. Close the window with a lock.** Parmana writes a "sending" record for the `btx` identifier before posting, and a second call waits or refuses. This needs durable storage in the execution service, so it is a larger change that touches core, not only the connector.
+
+Recommendation: A now, B only if concurrent releases to one channel are possible in practice.
+
+## Tests
+
+- The marker is appended, and the caller's text is otherwise unchanged.
+- A call with no `btx` identifier is refused with `invalid_input`.
+- A marker found in history returns `alreadyPosted: true` and posts nothing.
+- A lookup that fails, or runs past the page limit, posts nothing.
+- A timeout followed by a found marker returns success without a second post.
+- A timeout followed by no marker reports failure and does not retry.
+- The lookup never reads past the release window.
+
+## Out of scope
+
+- The in-core Slack connector. It has the same gap and should follow the same design once this one is approved. Track it as a separate item.
+- Retries by the execution service. The connector does not retry on its own, so this design does not change that.
+
+## Open questions for the owner
+
+1. Approve adding `channels:history` and `groups:history` to the bot token? Which channel types do releases post to?
+2. Accept the race window (option A), or require the lock (option B)?
+3. Should the in-core Slack connector follow this design in the same change?
