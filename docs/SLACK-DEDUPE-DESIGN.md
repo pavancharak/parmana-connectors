@@ -1,6 +1,6 @@
 # Design: Slack duplicate protection
 
-- **Status:** proposed. No code change until the owner approves the scope and the race-window decision below.
+- **Status:** race window accepted (option A, owner, 2026-12-26). Scope approval still open. No code change until the bot-token scopes below are approved.
 - **Owner:** Pavan Charak
 - **Affects:** `src/connectors/slack/slack-connector.ts` and its README ("Idempotency" section, currently "Open").
 - **Date:** 2026-12-26
@@ -64,7 +64,7 @@ The lookup needs channel-read access on the bot token:
 
 Adding a scope is a change to the Slack app's permissions. The owner makes it in the Slack app settings. It also means the bot can read message history in the channel, which is wider access than the current post-only permission. Review that before approving.
 
-## Race window (needs owner decision)
+## Race window (decided: option A accepted by the owner, 2026-12-26)
 
 Two calls for the same release can run at the same time. Both may find no marker and both post. The lookup narrows the window but does not close it.
 
@@ -73,7 +73,7 @@ Options:
 - **A. Accept the window.** Lookup before posting covers retries and lost responses. Concurrent duplicates remain possible. This is the smallest change.
 - **B. Close the window with a lock.** Parmana writes a "sending" record for the `btx` identifier before posting, and a second call waits or refuses. This needs durable storage in the execution service, so it is a larger change that touches core, not only the connector.
 
-Recommendation: A now, B only if concurrent releases to one channel are possible in practice.
+Decision: option A. Concurrent duplicates remain possible. Revisit option B only if concurrent releases to one channel become possible in practice.
 
 ## Tests
 
