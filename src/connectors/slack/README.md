@@ -132,3 +132,24 @@ Read `CONTRIBUTING.md` before you open a pull request. Report vulnerabilities pr
 - **Required scopes.** The bot token needs `chat:write`, `channels:history` (public channels) and `groups:history` (private channels). The bot must be a member of each channel, or the lookup fails and nothing is posted.
 - **Race window (accepted).** Two calls for the same release at the same moment can both post, because the lookup and the post are not atomic. The owner accepted this. See `docs/SLACK-DEDUPE-DESIGN.md`.
 - **Scope of the lookup.** The lookup reads only the most recent 2,000 messages in the channel. A channel busier than that since the release fails closed.
+
+## Live test
+
+`tests/connectors/slack/slack-live.test.ts` runs the connector against Slack's real API. It is skipped unless you opt in, so `npm test` never reaches Slack.
+
+Put these in `.env.live` in the repository root. The file is git-ignored:
+
+```
+ALLOW_LIVE_SLACK=1
+ALLOW_LIVE_SLACK_WRITES=1
+TEST_SLACK_BOT_TOKEN=xoxb-...
+TEST_SLACK_CHANNEL=C0123456789
+```
+
+Use a disposable test channel with the bot in it. The writes test posts one message there. Then run:
+
+```
+npm run test:live:slack
+```
+
+A missing variable under `ALLOW_LIVE_SLACK=1` is a failure, not a skip.
