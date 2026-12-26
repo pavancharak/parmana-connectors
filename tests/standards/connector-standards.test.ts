@@ -21,11 +21,7 @@ const CONNECTORS = join(ROOT, "src", "connectors");
 const LIVE_TESTS = join(ROOT, "tests", "connectors");
 
 const KNOWN_GAPS: { readonly scopes: Readonly<Record<string, string>> } = {
-  scopes: {
-    paytm: "README does not say whether the vendor uses scopes or API keys. Owner to confirm.",
-    razorpay: "README does not say whether the vendor uses scopes or API keys. Owner to confirm.",
-    zerodha: "README does not say whether the vendor uses scopes or API keys. Owner to confirm.",
-  },
+  scopes: {},
 };
 
 function connectorFolders(): string[] {

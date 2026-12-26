@@ -67,3 +67,7 @@ Read `CONTRIBUTING.md` before you open a pull request. Report vulnerabilities pr
 ## Idempotency
 
 No idempotency key is documented for Kite Connect order placement in the sources checked, and the connector sends none. A placement retried after a timeout can place a second order. Open: place with a unique `tag` and check the order book by tag before any retry. Confirm the tag rules in the official Kite Connect documentation first.
+
+## Scopes
+
+Zerodha is paper-only in this repository. It has no live credential and no live mode, so it requests no scopes.
