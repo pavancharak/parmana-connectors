@@ -97,3 +97,7 @@ The last recorded run passed 4 of 4 checks on 24 November 2026, on `main` after 
 ## Idempotency
 
 The refund create call sends the receipt (Parmana's `businessTransactionId`) as Razorpay's `X-Refund-Idempotency` header. Razorpay requires a key of at least 10 characters, made of letters, digits, underscores and hyphens. A receipt that does not meet that rule is sent without the header, and the repeat check above is the only guard. A 409 answer means a request with that key is still in progress, or the key was used with other parameters. The connector reports that as possibly created, and does not treat it as a refusal. Source: Razorpay refund idempotency documentation, `https://razorpay.com/docs/api/refunds/normal-refunds-idempotent`.
+
+## Scopes
+
+Razorpay uses a key ID and a key secret, sent as HTTP Basic authorization. The connector requests no OAuth scopes. The key pair is the whole credential, and it is never shown in an error.
