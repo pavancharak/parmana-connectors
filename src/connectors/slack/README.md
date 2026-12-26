@@ -38,7 +38,7 @@ Agent ──request──► Parmana core (policy, approval, signed decision)
 ## Requirements
 
 - Node.js 24 or later
-- A Slack app installed in a test workspace, with a bot token that has the `chat:write` scope
+- A Slack app installed in a test workspace, with a bot token that has the `chat:write`, `channels:history` and `groups:history` scopes
 - The bot must be a member of the target channel
 - Parmana's Ed25519 public key for verifying releases
 
