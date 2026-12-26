@@ -87,11 +87,11 @@ Decision: option A. Concurrent duplicates remain possible. Revisit option B only
 
 ## Out of scope
 
-- The in-core Slack connector. It has the same gap and should follow the same design once this one is approved. Track it as a separate item.
+- An in-core Slack connector. `parmana-core` has no Slack connector code, so there is nothing to change there. An earlier note said otherwise; that was not verified and is withdrawn.
 - Retries by the execution service. The connector does not retry on its own, so this design does not change that.
 
 ## Open questions for the owner
 
 1. Approve adding `channels:history` and `groups:history` to the bot token? Which channel types do releases post to?
 2. Accept the race window (option A), or require the lock (option B)?
-3. Should the in-core Slack connector follow this design in the same change?
+3. Is there a Slack connector in any repository other than parmana-connectors that needs the same design? None was found in parmana-core.
