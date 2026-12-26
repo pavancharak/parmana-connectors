@@ -161,7 +161,7 @@ GitHub's REST API documents no idempotency key for creating comments, so the con
 
 ## Live tests
 
-The live tests call GitHub's real API with a real GitHub App. They run only with `ALLOW_LIVE_GITHUB=1`. Setup, variables, disposable pull requests and troubleshooting are in [LIVE.md](LIVE.md).
+The live tests call GitHub's real API with a real GitHub App. They run only with `ALLOW_LIVE_GITHUB=1`, set in `.env.live` in the repository root. That file is git-ignored. Run them with `npm run test:live:github`. Setup, variables, disposable pull requests and troubleshooting are in [LIVE.md](LIVE.md).
 
 Results of the most recent live run are in [LIVE-RUN-2026-11-24.md](LIVE-RUN-2026-11-24.md).
 
