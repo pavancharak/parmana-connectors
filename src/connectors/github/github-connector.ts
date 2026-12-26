@@ -102,6 +102,36 @@ function parseTarget(target: string | undefined): { owner: string; repo: string;
   return { owner: match[1]!, repo: match[2]!, pullNumber: match[3]! };
 }
 
+const COMMENT_LOOKUP_PAGE_SIZE = 100;
+const COMMENT_LOOKUP_MAX_PAGES = 10;
+
+/**
+ * Finds an existing comment on the pull request that carries this release's marker. Returns undefined
+ * when none is found in the scanned pages. Throws when the look cannot finish, so the caller posts nothing.
+ */
+async function findCommentWithMarker(
+  fetchPage: (query: string) => Promise<Response>,
+  marker: string,
+): Promise<{ id: number; url: string | null } | undefined> {
+  for (let page = 1; page <= COMMENT_LOOKUP_MAX_PAGES; page++) {
+    const response = await fetchPage(`?per_page=${COMMENT_LOOKUP_PAGE_SIZE}&page=${page}`);
+    if (!response.ok) {
+      throw new ConnectorError("upstream_error", `GitHub returned HTTP ${response.status} while checking for an existing comment. Nothing was posted.`);
+    }
+    const comments = (await response.json().catch(() => undefined)) as unknown;
+    if (!Array.isArray(comments)) {
+      throw new ConnectorError("upstream_error", "GitHub returned a comment list that could not be read. Nothing was posted.");
+    }
+    for (const comment of comments as Array<Record<string, unknown>>) {
+      if (typeof comment["body"] === "string" && comment["body"].includes(marker) && typeof comment["id"] === "number") {
+        return { id: comment["id"], url: typeof comment["html_url"] === "string" ? comment["html_url"] : null };
+      }
+    }
+    if (comments.length < COMMENT_LOOKUP_PAGE_SIZE) return undefined;
+  }
+  throw new ConnectorError("upstream_error", "The pull request has too many comments to check for a repeat of this release. Nothing was posted.");
+}
+
 export function createGitHubConnector(options: GitHubConnectorOptions = {}): GenericConnector {
   const doFetch = options.fetch ?? fetch;
   const baseUrl = options.baseUrl ?? DEFAULT_BASE_URL;
@@ -177,6 +207,7 @@ export function createGitHubConnector(options: GitHubConnectorOptions = {}): Gen
       }
 
       let commentBody: string | undefined;
+      let commentMarker = "";
       if (request.capability === GITHUB_COMMENT_CAPABILITY) {
         const body = request.parameters["body"];
         if (typeof body !== "string" || body.trim().length === 0 || body.length > COMMENT_MAX_LENGTH) {
@@ -187,7 +218,8 @@ export function createGitHubConnector(options: GitHubConnectorOptions = {}): Gen
           refuse("A comment needs a businessTransactionId of letters, digits, dots, colons, underscores or hyphens.");
         }
         // The marker lets an operator find this comment on GitHub by its release, if the answer is lost.
-        commentBody = `${body}\n\n<!-- parmana:btx=${btx} -->`;
+        commentMarker = `<!-- parmana:btx=${btx} -->`;
+        commentBody = `${body}\n\n${commentMarker}`;
       }
 
       const controller = new AbortController();
@@ -199,8 +231,23 @@ export function createGitHubConnector(options: GitHubConnectorOptions = {}): Gen
         const fingerprint = githubTokenFingerprint(token);
 
         if (commentBody !== undefined) {
-          // A comment is posted once. If the request may have reached GitHub but no answer was read,
-          // the error says so, and nothing is retried here.
+          // A comment is posted once. Before posting, look for a comment that already carries this
+          // release's marker, so a repeat of the same release returns that comment and posts nothing.
+          // If the look fails or cannot finish, nothing is posted: a blind post could duplicate.
+          const commentsPath = `${pullPath.replace("/pulls/", "/issues/")}/comments`;
+          const existing = await findCommentWithMarker((query) => call(`${commentsPath}${query}`, "GET", token, controller.signal), commentMarker);
+          if (existing !== undefined) {
+            return {
+              success: true,
+              metadata: {
+                status: 200,
+                body: { commentId: existing.id, url: existing.url, tokenFingerprint: fingerprint, alreadyPosted: true },
+              },
+            };
+          }
+
+          // If the request may have reached GitHub but no answer was read, the error says so,
+          // and nothing is retried here.
           let response: Response;
           try {
             response = await call(`${pullPath.replace("/pulls/", "/issues/")}/comments`, "POST", token, controller.signal, { body: commentBody });
