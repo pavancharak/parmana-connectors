@@ -91,3 +91,15 @@ describe("connector standard: an opt-in live test is wired up (section 5, step 5
     expect(text, `${vendor} README must name .env.live`).toContain(".env.live");
   });
 });
+
+describe("the root README does not keep a second connector status table", () => {
+  const readme = readFileSync(join(ROOT, "README.md"), "utf8");
+
+  it("the connector table has no Status column", () => {
+    expect(readme, "the root README's connector table must not have a Status column; status is in docs/CONNECTOR-STATUS.md").not.toMatch(/^\|\s*Connector\s*\|[^\n]*\|\s*Status\s*\|/im);
+  });
+
+  it("the root README points to the status document", () => {
+    expect(readme).toContain("docs/CONNECTOR-STATUS.md");
+  });
+});

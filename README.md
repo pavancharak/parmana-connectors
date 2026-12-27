@@ -43,15 +43,12 @@ The live status of each connector, and what it is stuck on, is in [docs/CONNECTO
 ## Where things stand
 
 - **Service:** built and tested, and running on Vercel production. It has no production traffic yet.
-- **Razorpay:** passed all 4 checks in Razorpay's test mode on 24 November 2026. Not run with live keys. No go-ahead has yet been run end to end through the deployed service.
-- **Zoho Books:** tested against a simulated Zoho Books (17 tests). Not run against a live organization. Parmana core has no rule for it yet.
 - **Live money:** off. Live keys are refused unless `PARMANA_ALLOW_LIVE_KEYS=true` is set.
 - **Moving connectors out of parmana-core:** five connectors have been removed from core. Razorpay, GitHub, HubSpot and Slack still need their setup in core. Paytm needs none.
 - **Open items before any connector goes live:**
   - Slack: two calls for the same release at the same moment can both post. A repeat call is detected. This race window was accepted by the owner.
   - GitHub can repeat an action if it is called twice.
   - No connector has yet run against a live business system.
-  - Zoho Books does not yet check the target of an invoice before creating it, and has no duplicate check beyond the go-ahead record and the reference number.
 
 ## Documentation
 
