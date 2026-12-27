@@ -1,6 +1,6 @@
 # Connector readiness plan
 
-- **Status:** Proposed. Not yet accepted by the owner.
+- **Status:** Accepted by the owner, 2026-12-27.
 - **Owner:** Pavan Charak
 - **Date:** 2026-12-27
 
