@@ -28,28 +28,27 @@ A go-ahead that fails a check is refused with the reasons, and nothing runs. Eac
 
 ## Connectors
 
-| Connector | What it does | Status |
-| --- | --- | --- |
-| Razorpay | Refunds (`payments:refund`) | Test mode only |
-| Paytm | Refunds (`paytm:refund`) | Staging only |
-| Slack | Post messages (`slack:post-message`) | Live test passed on 26 December 2026 against a dedicated test workspace, with the duplicate check. See [the Slack README](src/connectors/slack/README.md#live-test) |
-| GitHub | Read pull requests, merge, comment (`github:pr-fetch`, `github:pr-merge`, `github:comment`) | Live tests passed on 24 November 2026 against a test repository (see the [live-run record](src/connectors/github/LIVE-RUN-2026-11-24.md)). The public endpoint serves merge only |
-| HubSpot | Read and update deals (`hubspot:deal-fetch`, `hubspot:deal-update`) | Not yet run against a live portal |
-| Zerodha | Place orders (`zerodha:place-order`) | Paper only. No live mode in this repository |
-| Zoho Books | Read and create invoices (`zoho:invoice-fetch`, `zoho:invoice-create`) | Built for the India data centre. Not yet run against a live organization. See [the Zoho README](src/connectors/zoho/README.md) |
+| Connector | What it does |
+| --- | --- |
+| Razorpay | Refunds (`payments:refund`) |
+| Paytm | Refunds (`paytm:refund`) |
+| Slack | Post messages (`slack:post-message`) |
+| GitHub | Read pull requests, merge, comment (`github:pr-fetch`, `github:pr-merge`, `github:comment`) |
+| HubSpot | Read and update deals (`hubspot:deal-fetch`, `hubspot:deal-update`) |
+| Zerodha | Place orders (`zerodha:place-order`) |
+| Zoho Books | Read and create invoices (`zoho:invoice-fetch`, `zoho:invoice-create`) |
+
+The live status of each connector, and what it is stuck on, is in [docs/CONNECTOR-STATUS.md](docs/CONNECTOR-STATUS.md). That document is the one place to check and update it.
 
 ## Where things stand
 
 - **Service:** built and tested, and running on Vercel production. It has no production traffic yet.
-- **Razorpay:** passed all 4 checks in Razorpay's test mode on 24 November 2026. Not run with live keys. No go-ahead has yet been run end to end through the deployed service.
-- **Zoho Books:** tested against a simulated Zoho Books (17 tests). Not run against a live organization. Parmana core has no rule for it yet.
 - **Live money:** off. Live keys are refused unless `PARMANA_ALLOW_LIVE_KEYS=true` is set.
 - **Moving connectors out of parmana-core:** five connectors have been removed from core. Razorpay, GitHub, HubSpot and Slack still need their setup in core. Paytm needs none.
 - **Open items before any connector goes live:**
   - Slack: two calls for the same release at the same moment can both post. A repeat call is detected. This race window was accepted by the owner.
   - GitHub can repeat an action if it is called twice.
   - No connector has yet run against a live business system.
-  - Zoho Books does not yet check the target of an invoice before creating it, and has no duplicate check beyond the go-ahead record and the reference number.
 
 ## Documentation
 
