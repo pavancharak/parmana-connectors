@@ -1,6 +1,6 @@
 # Decision: one execution service, connectors as a library
 
-Status: proposed. Owner decision needed before any change to deployments.
+Status: accepted and carried out. The owner confirmed no outside caller uses the connectors service, and its Vercel project was deleted on 2026-12-28.
 
 ## Context
 
@@ -22,7 +22,15 @@ Two execution services mean two places that call vendors. That splits the bounda
 2. `parmana-connect` is the only execution service. It loads connectors from a pinned release of `parmana-connectors`.
 3. The Vercel project for `parmana-connectors` is turned off once step 2 is in place.
 
-## Before turning the connectors service off
+## Outcome
+
+- The connectors Vercel project was deleted on 2026-12-28 (step 3).
+- Checks before deletion:
+  - Runtime logs on the Vercel Hobby plan cover only the last 30 minutes to 12 hours. They showed no vendor calls in that window. They can't show earlier use.
+  - The owner confirmed that no one calls the service. That covers the route check, but not vendor calls made before the logs' window.
+- Parmana core and `parmana-connect` were checked after deletion: `parmana-connect` `/health` returns HTTP 200, and core's `/health` returns HTTP 200.
+
+## Before turning the connectors service off (completed)
 
 - Check its logs for real vendor calls. If any calls are live, move them to `parmana-connect` first.
 - Confirm no core or other caller sends requests to its `/api/execute` or `/api/refund-payment` routes.
